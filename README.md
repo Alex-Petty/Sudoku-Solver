@@ -18,9 +18,17 @@ Works by eliminating potential options, implements the tests:
 
 
 Brute Force:
-Uses the normal solving algorithm's result to skip over tiles and numbers on a tile.
+Uses the normal solving algorithm's result to skip over tiles and potential numbers on a tile.
 Works by:
   1. Get to a tile.
   2. If tile is valid move to next tile
   3. If tile is invalid, increase by 1 and repeat until valid.
   4. If loops over from increase: set to empty,  move to previous tile and increase it by 1. 
+
+Running:
+  1. git clone https://github.com/AlexPetty1/sudoku_solver
+  2. run "make" in the command line
+  3. run "./sudoku_solver" in the comman line
+
+Requires some C compiler
+

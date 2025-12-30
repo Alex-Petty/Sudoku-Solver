@@ -61,6 +61,9 @@ struct box* makeBox(int x, int y){
     }
 }
 
+// Function: makeBoard
+// Description: mallocs the board and sets it to a blank board
+// Parameters: 
 struct board* makeBoard(){
     struct tile*** tileArray;
     struct box*** boxArray;
@@ -108,10 +111,14 @@ struct board* makeBoard(){
     return board;
 }
 
-
+// Function: resetBoard
+// Description: resets a board to a blank board
+//              returns - 1 for success
+//              returns - 0 for failure
+// Parameters: board - pointer to the board that will be reset
 int resetBoard(struct board* board){
     if(board == NULL){
-        return -1;
+        return 0;
     }
 
     //resets tiles
@@ -160,8 +167,7 @@ int resetBoard(struct board* board){
         }
     }
 
-
-
+    return 0;
 }
 
 
@@ -241,7 +247,7 @@ void freeBoard(struct board* board){
 //              updates each tile in box to not have numberAddedToBox among potential numbers
 // Parameters: tileArray - the array of all tiles
 //              boxArray - pointer to the box being added to
-//              numberAddedToBox - the number is added to the box
+//              numberAddedToBox - the number that is added to the box
 void updateRow(struct board* board, struct row* row, int numberAddedToRow){
 
     struct tile*** tileArray = board->tileArray;
@@ -365,6 +371,7 @@ void updateBox(struct board* board, struct box* box, int numberAddedToBox){
 // Function: updateBoxIgnoreTiles
 // Description: updates the box to have the numberAddedToBox, 
 //              updates each tile in box to not have numberAddedToBox among potential numbers
+//              but ignores the tile in the tile ignored map which is useful for pairs checks
 // Parameters: tileArray - the array of all tiles
 //              boxArray - pointer to the box being added to
 //              numberAddedToBox - the number is added to the box
@@ -407,11 +414,13 @@ void updateBoxIgnoretiles(struct board* board, struct box* box, int numberAddedT
 }
 
 
-// Function: chcekBoxForPairs
+// Function: checkBoxForPairs
 // Description: tests if a box has 2 tiles with 2 of the same potential numbers and only 2 potential numbers
 //                  if true removes those 2 potential numbers as potential from all tiles in box
 //                  run when eliminating a option from a tile
-//              call this function once a tile reaches 2 potential numbers
+//                  call this function once a tile reaches 2 potential numbers
+//              returns 1: When the check finds a new pair
+//              returns 0: when no new pairs are found
 // Parameters: board - saves board state
 //              box - box that is being tested
 //              knownDouble - tile that is confirmed to have 2 potential numbers aka as a double
@@ -626,7 +635,9 @@ int checkBoxForTriplePointers(struct board* board, struct box* box, int numberDe
     return 0;
 }
 
-
+// Function: checkBoxesForPointers
+// Description: checks every box for a double and triple pointer
+// Parameters: board - stores the board state
 int checkBoxesForPointers(struct board* board){
     struct box*** boxArray = board->boxArray;
     int hasUpdates = 0;
@@ -742,7 +753,10 @@ int checkBox(struct board* board, struct box* box){
     return hasUpdates;
 }
 
-
+// Function: checkAllTilesForSingles
+// Description: checks all tiles, to see any of them have one potential number availble to them
+//                              if so sets it to that number
+// Parameters: board - stores the board state used to pass to setTile function call
 int checkAllTilesForSingles(struct board* board){
     struct tile*** tileArray = board->tileArray;
     int hasUpdates = 0;
@@ -1264,7 +1278,8 @@ int isTileAddedValid(struct board* board, int x, int y){
 }
 
 // Function: isTileAddedValid
-// Description: tests if a board is valid used in brute force algo
+// Description: tests if a board is valid
+//              only needs for the nums value to be set on all the tiles
 // Parameters: board - contains state of the sudoku board
 int isBoardValid(struct board* board){
     struct tile*** tileArray = board->tileArray;
@@ -1473,7 +1488,14 @@ void bruteForceAlgorithm(struct board* board){
 }
 
 
-
+// Function: interactiveMode
+// Description: runs interactive input mode,
+//                  interactive mode will try and solve it as you input tiles
+//                  once, all the tiles are inputted entering 'b', will run bruteforce solving it
+//                      if it was not solved fully before.
+//                  But, interactive mode does not allow for replacing or deleting tiles, as the normal solve
+//                      can cascade effecting tiles which is hard to do.
+// Parameters: board - stores the board state
 void interactiveMode(struct board* board){
 
     char input = 'a'; 
@@ -1551,9 +1573,11 @@ void interactiveMode(struct board* board){
     }
 }
 
+// Function: stringMode
+// Description: runs string input mode, string mode works by inputting a 81 character string as the input             
+// Parameters: board - stores the board state
 void stringMode(struct board* board){
     printf("\n\nString mode, enter a 81 character string to input the sudoku board\n");
-    printf("Many sites with sudokus will provide the string\n");
     printf("    - Numbers are inputed left to right, top to bottom\n");
     printf("    - 1-9, will correspond to inputting a number at that place\n");
     printf("    - 0, is a blank tile\n\n");
@@ -1576,12 +1600,12 @@ void stringMode(struct board* board){
         int c;
         while ((c = getchar()) != '\n' && c != EOF);
 
-        printf("\nWarning, more than 81 characters string entered\n");
+        printf("\nWarning, more than 81 character string entered\n");
         printf("    Any characters above 81 will be ignored\n");
     }
 
     if(bufferLen < NUMBER_OF_TILES){
-        printf("\nWarning, less than 81 characters string entered\n");
+        printf("\nWarning, less than 81 character string entered\n");
         printf("    Will assume the remaining tiles are blank\n");
     }
 
@@ -1616,25 +1640,36 @@ void stringMode(struct board* board){
 
     if(invalidChars > 0){
         printf("Warning: %d invalid chars inputed in string\n", invalidChars);
-        printf("    Invalid chars will be treated as blanks\n\n");
+        printf("    Invalid chars will be treated as blank tiles\n\n");
     }
 
-    printf("\nInputted board: \n");
+    printf("\nInputed board: \n");
     printBoard(displayBoard);
     
     if(isBoardValid(displayBoard) == 0){
-        printf("Inputted board is invalid!!\n\n");
+        printf("Inputed board is invalid!!\n\n");
         freeBoard(displayBoard);
         return;
     }
 
+    struct timeval stop, start;
+    gettimeofday(&start, NULL);
+
     bruteForceAlgorithm(board);
+
+    gettimeofday(&stop, NULL);
+    printf("took %lu microseconds for brute force\n", (stop.tv_sec - start.tv_sec) * 1000000 + stop.tv_usec - start.tv_usec);
+
+
     printBoard(board);
 
     freeBoard(displayBoard);
 }
 
-
+// Function: placeMode
+// Description: runs place input mode, works by letting the user input the whole board
+//                  then press b to solve the puzzle          
+// Parameters: board - stores the board state
 void placeMode(struct board* board){
     
     struct board* displayBoard = makeBoard();   //display board is used for placing as it comes, 
@@ -1647,7 +1682,7 @@ void placeMode(struct board* board){
 
     getchar();  // fixes a bug with first input being ignored, might find a better fix later
 
-    printf("\n\nPlace mode, place all the tiles then enter 'c' to crack the puzzle.\n"); 
+    printf("\n\nPlace mode, place all the tiles then enter 'b' to break the puzzle.\n"); 
     printf("    - Use wasd to move the selector\n");
     printf("    - Use 1-9 to input a number\n");
     printf("    - Enter 0 to delete a number\n");
@@ -1692,7 +1727,7 @@ void placeMode(struct board* board){
         } else if(input == '0'){
             struct tile* tileOn = tempBoardTiles[boardSelector->y][boardSelector->x];  
             tileOn->num = -1;                       //-1 means tile is a blank tile
-        }else if(input == 'c'){
+        }else if(input == 'b'){
             if(isBoardValid(displayBoard)){
                 validAndReadyBoard = 1;
             } else {
@@ -1705,6 +1740,7 @@ void placeMode(struct board* board){
 
     struct timeval start, endNormal, endBrutforce;
     gettimeofday(&start, NULL);
+    
     //sets tiles from the temp board on to the actual board used for solving
     for(int y = 0; y < ROW_LENGTH; y++){
         for(int x = 0; x < ROW_LENGTH; x++){
@@ -1714,20 +1750,17 @@ void placeMode(struct board* board){
             }
         }
     }
-
     gettimeofday(&endNormal, NULL);
-    
-
 
     bruteForceAlgorithm(board);
     gettimeofday(&endBrutforce, NULL);
+
     printf("took %lu microseconds for normal algorithm\n", (endNormal.tv_sec - start.tv_sec) * 1000000 + endNormal.tv_usec - start.tv_usec);
     printf("took %lu microseconds for brute force\n", (endBrutforce.tv_sec - endNormal.tv_sec) * 1000000 + endBrutforce.tv_usec - endNormal.tv_usec);
-    printf("took %lu microseconds for whole process\n", (endBrutforce.tv_sec - start.tv_sec) * 1000000 + endBrutforce.tv_usec - start.tv_usec);
+    printf("took %lu microseconds for total\n", (endBrutforce.tv_sec - start.tv_sec) * 1000000 + endBrutforce.tv_usec - start.tv_usec);
+
 
     printBoard(board);
-
-
     freeBoard(displayBoard);
 }
 
@@ -1771,8 +1804,6 @@ int main(){
 
         resetBoard(board);
     } while(input != 4);
-    
-
     
     freeBoard(board);
 }
