@@ -9,18 +9,18 @@
 // Description: mallocs a tile struct and returns it's pointer
 // Parameters: x - x cordinate of the tile
 //             y - y cordinate of the tile
-struct tile* makeTile(int x, int y){
-    struct tile* newTile = malloc(sizeof(struct tile));
-    newTile->xCor = x;
-    newTile->yCor = y;
-    newTile->num = -1;
-    newTile->numberOfPotentialNums = 9;
-    newTile->testedForPair = 0;
-    newTile->setByNotBruteForce = 0;
+struct tile makeTile(int x, int y){
+    struct tile newTile;
+    newTile.xCor = x;
+    newTile.yCor = y;
+    newTile.num = -1;
+    newTile.numberOfPotentialNums = 9;
+    newTile.testedForPair = 0;
+    newTile.setByNotBruteForce = 0;
 
-    newTile->potentialNums[0] = 0;
+    newTile.potentialNums[0] = 0;
     for(int i = 1; i < 10; i++){
-        newTile->potentialNums[i] = 1;
+        newTile.potentialNums[i] = 1;
     }
 
     return newTile;
@@ -65,7 +65,7 @@ struct box* makeBox(int x, int y){
 // Description: mallocs the board and sets it to a blank board
 // Parameters: 
 struct board* makeBoard(){
-    struct tile*** tileArray;
+    struct tile* tileArray;
     struct box*** boxArray;
     struct row** rowArray;
     struct row** colArray;
@@ -74,11 +74,10 @@ struct board* makeBoard(){
     boardSelector.x = 0;
     boardSelector.y = 0;
 
-    tileArray = malloc(ROW_LENGTH * sizeof(struct tile**));
+    tileArray = malloc(ROW_LENGTH * ROW_LENGTH * sizeof(struct tile));
     for(int y = 0; y < ROW_LENGTH; y++){
-        tileArray[y] = malloc(ROW_LENGTH * sizeof(struct tile*));
         for(int x = 0; x < ROW_LENGTH; x++){
-            tileArray[y][x] = makeTile(x, y);
+            tileArray[getTileArrayCords(x, y)] = makeTile(x, y);
         }
     }
 
@@ -124,7 +123,7 @@ int resetBoard(struct board* board){
     //resets tiles
     for(int y = 0; y < ROW_LENGTH; y++){
         for(int x = 0; x < ROW_LENGTH; x++){
-            struct tile* tileOn = board->tileArray[y][x];
+            struct tile* tileOn = &board->tileArray[getTileArrayCords(x, y)];
             tileOn->num = -1;
             tileOn->numberOfPotentialNums = 9;
             tileOn->testedForPair = 0;
@@ -177,17 +176,7 @@ int resetBoard(struct board* board){
 // Description: frees a every tile in 2d array and set it to NULL
 // Parameters: tileArray - array of tiles being freed
 //              rowLength - length of the row
-void freeTileArray(struct tile*** tileArray, int rowLength){
-
-    for(int y = 0; y < rowLength; y++){
-        for(int x  = 0; x < rowLength; x++){
-            free(tileArray[y][x]);
-            tileArray[y][x] = NULL;
-        }
-
-        free(tileArray[y]);
-        tileArray[y] = NULL;
-    }
+void freeTileArray(struct tile* tileArray, int rowLength){
 
     free(tileArray);
     tileArray = NULL;
@@ -250,17 +239,19 @@ void freeBoard(struct board* board){
 //              numberAddedToBox - the number that is added to the box
 void updateRow(struct board* board, struct row* row, int numberAddedToRow){
 
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
     row->potentialNumsInRow[numberAddedToRow] = 0;
 
     for(int i = 0; i < 9; i++){
         struct tile* tileOn = NULL;
         struct row* otherRow = NULL;
         if(row->isColumn == 1){
-            tileOn = tileArray[i][row->rowNum];
+            //tileOn = tileArray[i][row->rowNum];
+            tileOn = &tileArray[getTileArrayCords(row->rowNum, i)];
             otherRow = board->rowArray[tileOn->yCor];   //is a row
         } else {
-            tileOn = tileArray[row->rowNum][i];
+            //tileOn = tileArray[row->rowNum][i];
+            tileOn = &tileArray[getTileArrayCords(i, row->rowNum)];
             otherRow = board->colArray[tileOn->xCor];   //is a col
         }
             
@@ -291,7 +282,7 @@ void updateRow(struct board* board, struct row* row, int numberAddedToRow){
 //              boxArray - pointer to the box being added to
 //              numberAddedToBox - the number is added to the box
 void updateRowIgnoreTiles(struct board* board, struct row* row, int numberAddedToRow, int tilesIgnored[9]){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
 
     for(int i = 0; i < 9; i++){
         //skips iteration
@@ -302,10 +293,10 @@ void updateRowIgnoreTiles(struct board* board, struct row* row, int numberAddedT
         struct tile* tileOn = NULL;
         struct row* otherRow = NULL;
         if(row->isColumn == 1){
-            tileOn = tileArray[i][row->rowNum];
+            tileOn = &tileArray[getTileArrayCords(row->rowNum, i)];
             otherRow = board->rowArray[tileOn->yCor];   //is a row
         } else {
-            tileOn = tileArray[row->rowNum][i];
+            tileOn = &tileArray[getTileArrayCords(i, row->rowNum)];
             otherRow = board->colArray[tileOn->xCor];   //is a col
         }
             
@@ -336,7 +327,7 @@ void updateRowIgnoreTiles(struct board* board, struct row* row, int numberAddedT
 //              boxArray - pointer to the box being added to
 //              numberAddedToBox - the number is added to the box
 void updateBox(struct board* board, struct box* box, int numberAddedToBox){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
     box->potentialNumsInBox[numberAddedToBox] = 0;
     
     // checks every tile in box
@@ -344,7 +335,8 @@ void updateBox(struct board* board, struct box* box, int numberAddedToBox){
     int startTileY = box->yCor * 3;
     for(int y = startTileY; y < startTileY + 3; y++){
         for(int x = startTileX; x < startTileX + 3; x++){
-            struct tile* tileOn = tileArray[y][x];
+            //struct tile* tileOn = tileArray[y][x];
+            struct tile* tileOn = &tileArray[getTileArrayCords(x, y)];
 
             //removes number from being a potential option in tile
             if(tileOn->potentialNums[numberAddedToBox] == 1){
@@ -376,7 +368,7 @@ void updateBox(struct board* board, struct box* box, int numberAddedToBox){
 //              boxArray - pointer to the box being added to
 //              numberAddedToBox - the number is added to the box
 void updateBoxIgnoretiles(struct board* board, struct box* box, int numberAddedToBox, int tilesIgnored[10]){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
     
     // checks every tile in box
     int startTileX = box->xCor * 3;
@@ -390,7 +382,8 @@ void updateBoxIgnoretiles(struct board* board, struct box* box, int numberAddedT
                 continue;
             }
 
-            struct tile* tileOn = tileArray[y][x];
+            //struct tile* tileOn = tileArray[y][x];
+            struct tile* tileOn = &tileArray[getTileArrayCords(x, y)];
             //removes number from being a potential option in tile
             if(tileOn->potentialNums[numberAddedToBox] == 1){
                 struct row* tileRow = board->rowArray[y];
@@ -425,7 +418,7 @@ void updateBoxIgnoretiles(struct board* board, struct box* box, int numberAddedT
 //              box - box that is being tested
 //              knownDouble - tile that is confirmed to have 2 potential numbers aka as a double
 int checkBoxForPairs(struct board* board, struct box* box, struct tile* knownDouble){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
 
     //makes sure known double is actually a double
     if(knownDouble->numberOfPotentialNums != 2){
@@ -457,7 +450,8 @@ int checkBoxForPairs(struct board* board, struct box* box, struct tile* knownDou
                 continue;
             }
 
-            struct tile* tileOn = tileArray[y][x];
+            //struct tile* tileOn = tileArray[y][x];
+            struct tile* tileOn = &tileArray[getTileArrayCords(y, x)];
             if(tileOn->numberOfPotentialNums != 2){
                 continue;
             }
@@ -494,7 +488,7 @@ int checkBoxForPairs(struct board* board, struct box* box, struct tile* knownDou
 //                  potential cases of the number from the 
 // Parameters: 
 int checkBoxForDoublePointers(struct board* board, struct box* box, int numberDecreased){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
 
     //needs to have 2 potential numbers
     if(box->potentialNumsInBox[numberDecreased] != 2){
@@ -514,7 +508,8 @@ int checkBoxForDoublePointers(struct board* board, struct box* box, int numberDe
     int startTileY = box->yCor * 3;
     for(int y = startTileY; y < startTileY + 3; y++){
         for(int x = startTileX; x < startTileX + 3; x++){
-            struct tile* tileOn = tileArray[y][x];
+            //struct tile* tileOn = tileArray[y][x];
+            struct tile* tileOn = &tileArray[getTileArrayCords(x, y)];
             if(tileOn->potentialNums[numberDecreased] == 1){
                 
                 if(tile1 == NULL){
@@ -569,7 +564,7 @@ int checkBoxForDoublePointers(struct board* board, struct box* box, int numberDe
 //              box - box testing
 //              numberDecreased - number testing for if a triple is in box
 int checkBoxForTriplePointers(struct board* board, struct box* box, int numberDecreased){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
 
     //needs to have 3 potential numbers
     if(box->potentialNumsInBox[numberDecreased] != 3){
@@ -588,7 +583,8 @@ int checkBoxForTriplePointers(struct board* board, struct box* box, int numberDe
     int startTileY = box->yCor * 3;
     for(int y = startTileY; y < startTileY + 3; y++){
         for(int x = startTileX; x < startTileX + 3; x++){
-            struct tile* tileOn = tileArray[y][x];
+            //struct tile* tileOn = tileArray[y][x];
+            struct tile* tileOn = &tileArray[getTileArrayCords(x, y)];
             if(tileOn->potentialNums[numberDecreased] == 1){
                 
                 if(tile1 == NULL){
@@ -667,10 +663,11 @@ int checkBoxesForPointers(struct board* board){
 // Parameters: board - stores the board state
 int checkTilesForPairs(struct board* board){
     int hasUpdates = 0;
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
     for(int y = 0; y < 9; y++){
         for(int x = 0; x < 9; x++){
-            struct tile* tileOn = tileArray[y][x];
+            //struct tile* tileOn = tileArray[y][x];
+            struct tile* tileOn = &tileArray[getTileArrayCords(x, y)];
             if(tileOn->numberOfPotentialNums!= 2){
                 continue;
             }
@@ -693,15 +690,16 @@ int checkTilesForPairs(struct board* board){
 // Parameters: board - stores the board state used to pass to setTile function call
 //              row - pointer to the row you are testing
 int checkRow(struct board* board, struct row* row){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
     int hasUpdates = 0;
 
     for(int i = 0; i < 9; i++){
         struct tile* tileOn = NULL;
         if(row->isColumn == 1){
-            tileOn = tileArray[i][row->rowNum];
+            tileOn = &tileArray[getTileArrayCords(row->rowNum, i)];
+            //tileOn = tileArray[i][row->rowNum];
         } else {
-            tileOn = tileArray[row->rowNum][i];
+            tileOn = &tileArray[getTileArrayCords(i, row->rowNum)];
         }
         
         //only 1 number is available
@@ -733,7 +731,9 @@ int checkBox(struct board* board, struct box* box){
     int startTileY = box->yCor * 3;
     for(int y = startTileY; y < startTileY + 3; y++){
         for(int x = startTileX; x < startTileX + 3; x++){
-            struct tile* tileOn = board->tileArray[y][x];
+            int index = getTileArrayCords(x, y);
+
+            struct tile* tileOn = &board->tileArray[index];
 
 
             //only 1 number is available
@@ -758,11 +758,14 @@ int checkBox(struct board* board, struct box* box){
 //                              if so sets it to that number
 // Parameters: board - stores the board state used to pass to setTile function call
 int checkAllTilesForSingles(struct board* board){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
+
+
     int hasUpdates = 0;
     for(int y = 0; y < 9; y++){
         for(int x = 0; x < 9; x++){
-            struct tile* tileOn = tileArray[y][x];
+            struct tile* tileOn = &tileArray[getTileArrayCords(x, y)];
+
             if(tileOn->numberOfPotentialNums != 1){
                 continue;
             }
@@ -809,7 +812,7 @@ int checkRowsForHiddenSingles(struct board* board){
 // Parameters: board - stores the state of the board
 //             box - box to check for hidden singles
 int checkRowForHiddenSingle(struct board* board, struct row* row){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
     int hasUpdates = 0;
     for(int number = 1; number < 10; number++){
         if(row->potentialNumsInRow[number] != 1){
@@ -818,10 +821,11 @@ int checkRowForHiddenSingle(struct board* board, struct row* row){
 
         for(int i = 0; i < 9; i++){
             struct tile* tileOn = NULL;
+
             if(row->isColumn == 1){
-                tileOn = tileArray[i][row->rowNum];
+                tileOn = &tileArray[getTileArrayCords(i, row->rowNum)];
             } else {
-                tileOn = tileArray[row->rowNum][i];
+                tileOn = &tileArray[getTileArrayCords(row->rowNum, i)];
             }
 
             if(tileOn->potentialNums[number] == 1){
@@ -858,7 +862,7 @@ int checkBoxesForHiddenSingles(struct board* board){
 // Parameters: board - stores the state of the board
 //             box - box to check for hidden singles
 int checkBoxForHiddenSingle(struct board* board, struct box* box){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
 
     int hasUpdates = 0;
     for(int number = 1; number < 10; number++){
@@ -872,7 +876,8 @@ int checkBoxForHiddenSingle(struct board* board, struct box* box){
 
         for(int tileY = startTileY; tileY < startTileY + 3; tileY++){
             for(int tileX = startTileX; tileX < startTileX + 3; tileX++){
-                struct tile* tileOn = tileArray[tileY][tileX];
+                //struct tile* tileOn = tileArray[tileY][tileX];
+                struct tile* tileOn = &tileArray[getTileArrayCords(tileX, tileY)];
 
                 if(tileOn->potentialNums[number] == 1){
                     setTile(tileOn->xCor, tileOn->yCor, number, board);
@@ -932,7 +937,7 @@ int checkRowsForHiddenPairs(struct board* board){
 // Parameters: board - stores the state of the board
 //             row - row to be checked for a hidden pair
 int checkRowForHiddenPair(struct board* board, struct row* row){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
     int hasUpdates = 0;
     for(int number = 1; number < 10; number++){
         if(row->potentialNumsInRow[number] != 2){
@@ -951,9 +956,11 @@ int checkRowForHiddenPair(struct board* board, struct row* row){
         for(int i = 0; i < 9; i++){
             struct tile* tileOn = NULL;
             if(row->isColumn == 1){
-                tileOn = tileArray[i][row->rowNum];
+                //tileOn = tileArray[i][row->rowNum];
+                tileOn = &tileArray[getTileArrayCords(row->rowNum, i)];
             } else {
-                tileOn = tileArray[row->rowNum][i];
+                //tileOn = tileArray[row->rowNum][i];
+                tileOn = &tileArray[getTileArrayCords(i, row->rowNum)];
             }
 
             if(tileOn->potentialNums[number] == 0){
@@ -1012,7 +1019,9 @@ int checkBoxForHiddenPair(struct board* board, struct box* box){
         int startTileY = box->yCor * 3;
         for(int tileY = startTileY; tileY < startTileY + 3; tileY++){
             for(int tileX = startTileX; tileX < startTileX + 3; tileX++){
-                struct tile* tileOn = board->tileArray[tileY][tileX];
+                //struct tile* tileOn = board->tileArray[tileY][tileX];
+                struct tile* tileOn = &board->tileArray[getTileArrayCords(tileX, tileY)];
+
                 if(tileOn->potentialNums[number] == 0){
                     continue;
                 }
@@ -1092,7 +1101,7 @@ int setTile(int x, int y, int number, struct board* board){
     struct box* box = getBoxFromCords(board->boxArray, x, y);
     struct row* row = board->rowArray[y];
     struct row* col = board->colArray[x];
-    struct tile* tile = board->tileArray[y][x];
+    struct tile* tile = &board->tileArray[getTileArrayCords(x, y)];
 
     if(number < 1 || number > 9){
         return -1;
@@ -1151,6 +1160,16 @@ int setTile(int x, int y, int number, struct board* board){
     return 1;
 }
 
+// Function: getTileArrayCords
+// Description: the tile array is a 1d malloced array for board
+//                  because of this, this function returns the index in the 1d given x and y
+//                  assumes sudoku board is a 9x9 redo if variable board sizes are made
+// Parameters:     x - x cordinate
+//                 y - y cordinate
+int getTileArrayCords(int x, int y){
+    return y * 9 + x;
+}
+
 
 
 // Function: getBoxFromCords
@@ -1188,10 +1207,11 @@ void printBoard(struct board* board){
                 printf(" ");
             }
 
-            if(board->tileArray[y][x]->num == -1){
+            struct tile* tileOn = &board->tileArray[getTileArrayCords(x, y)];
+            if(tileOn->num == -1){
                 printf("·");
             } else {
-                printf("%d", board->tileArray[y][x]->num);
+                printf("%d", tileOn->num);
             }
 
             if(board->selector.x == x && board->selector.y == y){
@@ -1221,13 +1241,14 @@ void printBoard(struct board* board){
 //              y - y value of tile
 int isTileAddedValid(struct board* board, int x, int y){
 
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
 
     //checks row
     int rowNumsSeen[10] = {0};
     for(int tileNum = 0; tileNum < 9; tileNum++){
 
-        struct tile* tileOn = tileArray[y][tileNum];
+        //struct tile* tileOn = tileArray[y][tileNum];
+        struct tile* tileOn = &tileArray[getTileArrayCords(tileNum, y)];
         if(tileOn->num != -1){          //skips blank tiles
             
             //number has already been seen in row so return invalid board
@@ -1243,7 +1264,7 @@ int isTileAddedValid(struct board* board, int x, int y){
     int colNumsSeen[10] = {0};
     for(int tileNum = 0; tileNum < 9; tileNum++){
 
-        struct tile* tileOn = tileArray[tileNum][x];
+        struct tile* tileOn = &tileArray[getTileArrayCords(x, tileNum)];
         if(tileOn->num != -1){
             
             //number has already been seen in row so return invalid board
@@ -1257,12 +1278,13 @@ int isTileAddedValid(struct board* board, int x, int y){
 
     //checks box
     int boxNumsSeen[10] = {0};
-    int tileXStart = (x / 3) * 3;  //floors into to multiple of 3
+    int tileXStart = (x / 3) * 3;  //floors to multiple of 3
     int tileYStart = (y / 3) * 3;
     for(int tileY = tileYStart; tileY < tileYStart + 3; tileY++){
         for(int tileX = tileXStart; tileX < tileXStart + 3; tileX++){
 
-            struct tile* tileOn = tileArray[tileY][tileX];
+            //struct tile* tileOn = tileArray[tileY][tileX];
+            struct tile* tileOn = &tileArray[getTileArrayCords(tileX, tileY)];
             if(tileOn->num != -1){
                 
                 //number has already been seen in row so return invalid board
@@ -1282,13 +1304,15 @@ int isTileAddedValid(struct board* board, int x, int y){
 //              only needs for the nums value to be set on all the tiles
 // Parameters: board - contains state of the sudoku board
 int isBoardValid(struct board* board){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
 
     //checks rows
     for(int i = 0; i < 9; i++){
         int numsSeen[10] = {0};
         for(int tileNum = 0; tileNum < 9; tileNum++){
-            struct tile* tileOn = tileArray[i][tileNum];
+            //struct tile* tileOn = tileArray[i][tileNum];
+            struct tile* tileOn = &tileArray[getTileArrayCords(tileNum, i)];
+
             if(tileOn->num != -1){
                 
                 //number has already been seen in row so return invalid board
@@ -1302,11 +1326,12 @@ int isBoardValid(struct board* board){
     }
 
     //checks cols
-    for(int i = 0; i < 9; i++){
+    for(int x = 0; x < 9; x++){
         int numsSeen[10] = {0};
         for(int tileNum = 0; tileNum < 9; tileNum++){
 
-            struct tile* tileOn = tileArray[tileNum][i];
+            struct tile* tileOn = &tileArray[getTileArrayCords(x, tileNum)];
+            //struct tile* tileOn = tileArray[tileNum][i];
             if(tileOn->num != -1){
                 
                 //number has already been seen in row so return invalid board
@@ -1330,8 +1355,8 @@ int isBoardValid(struct board* board){
 
             for(int tileY = tileYStart; tileY < tileYStart + 3; tileY++){
                 for(int tileX = tileXStart; tileX < tileXStart + 3; tileX++){
-
-                    struct tile* tileOn = tileArray[tileY][tileX];
+                    //struct tile* tileOn = tileArray[tileY][tileX];
+                    struct tile* tileOn = &tileArray[getTileArrayCords(tileX, tileY)];
                     if(tileOn->num != -1){
                         
                         //number has already been seen in row so return invalid board
@@ -1426,7 +1451,7 @@ int bruteForceOnTile(struct tile* tile, struct board* board, int direction){
 //              x - x value of tile
 //              y - y value of tile
 void bruteForceAlgorithm(struct board* board){
-    struct tile*** tileArray = board->tileArray;
+    struct tile* tileArray = board->tileArray;
     struct box*** boxArray = board->boxArray;
     struct row** colArray = board->colArray;
     struct row** rowArray = board->rowArray;
@@ -1437,7 +1462,8 @@ void bruteForceAlgorithm(struct board* board){
     int nextStep = 0;   // -1 if backtrace, 0 if tile already solved, 1 if move to next tile
     int index = 0;
     while(1){
-        struct tile* tileOn = tileArray[tileOnY][tileOnX];
+        //struct tile* tileOn = tileArray[tileOnY][tileOnX];
+        struct tile* tileOn = &tileArray[getTileArrayCords(tileOnX, tileOnY)];
         struct box* boxOn = getBoxFromCords(board->boxArray, tileOnX, tileOnY);
         struct row* rowOn = board->rowArray[tileOnY];
         struct row* colOn = board->colArray[tileOnX];
@@ -1475,13 +1501,13 @@ void bruteForceAlgorithm(struct board* board){
 
         if(tileOnY == -1){
             printf("No solution\n");
-            break;
+            return;
         }
         
 
         if(tileOnY == 9){
             printf("Found a solution\n");
-            break;
+            return;
         }
         index++;
     }
@@ -1628,7 +1654,8 @@ void stringMode(struct board* board){
             setTile(x, y, charOnInt, board);
 
             //sets display board
-            struct tile* tileOn = displayBoard->tileArray[y][x];
+            //struct tile* tileOn = displayBoard->tileArray[y][x];
+            struct tile* tileOn = &displayBoard->tileArray[getTileArrayCords(x, y)];
             tileOn->num = charOnInt;
 
         } else if (charOn == '0'){
@@ -1674,7 +1701,7 @@ void placeMode(struct board* board){
     
     struct board* displayBoard = makeBoard();   //display board is used for placing as it comes, 
                                                 //  with print board and verify board functions instead of a basic 2d array
-    struct tile*** tempBoardTiles = displayBoard->tileArray;
+    struct tile* tempBoardTiles = displayBoard->tileArray;
 
     char input = 'a'; 
     struct selector* boardSelector = &displayBoard->selector;
@@ -1722,10 +1749,10 @@ void placeMode(struct board* board){
 
             //does not use setTile as that does not allow for replacing tile values
             //  and can lead to additional tiles being placed
-            struct tile* tileOn = tempBoardTiles[boardSelector->y][boardSelector->x];  
+            struct tile* tileOn = &tempBoardTiles[getTileArrayCords(boardSelector->x, boardSelector->y)];  
             tileOn->num = inputAscii;
         } else if(input == '0'){
-            struct tile* tileOn = tempBoardTiles[boardSelector->y][boardSelector->x];  
+            struct tile* tileOn = &tempBoardTiles[getTileArrayCords(boardSelector->x, boardSelector->y)];  
             tileOn->num = -1;                       //-1 means tile is a blank tile
         }else if(input == 'b'){
             if(isBoardValid(displayBoard)){
@@ -1744,7 +1771,8 @@ void placeMode(struct board* board){
     //sets tiles from the temp board on to the actual board used for solving
     for(int y = 0; y < ROW_LENGTH; y++){
         for(int x = 0; x < ROW_LENGTH; x++){
-            struct tile* tileOn = tempBoardTiles[boardSelector->y][boardSelector->x];
+            //struct tile* tileOn = tempBoardTiles[boardSelector->y][boardSelector->x];
+            struct tile* tileOn = &tempBoardTiles[getTileArrayCords(boardSelector->x, boardSelector->y)];  
             if(tileOn->num != -1){
                 setTile(x, y, tileOn->num, board);
             }
