@@ -54,25 +54,26 @@ struct box{
 
 struct board{
     struct tile* tileArray;
-    struct box*** boxArray;
-    struct row** rowArray;
-    struct row** colArray;
+    struct box* boxArray;
+    struct row* rowArray;
+    struct row* colArray;
     struct selector selector;
 };
 
 struct tile makeTile(int x, int y);
-struct row* makeRow(int rowNum, int isColumn);
-struct box* makeBox(int xCor, int yCor);
+struct row makeRow(int rowNum, int isColumn);
+struct box makeBox(int xCor, int yCor);
 struct board* makeBoard();
 
 int setTile(int x, int y, int number, struct board* board);
-int getTileArrayCords(int x, int y);
+int getTileArrayIndex(int x, int y);
+int getBoxArrayIndex(int x, int y);
 
-struct box* getBoxFromCords(struct box*** boxArray, int x, int y);
+struct box* getBoxFromCords(struct box* boxArray, int x, int y);
 
-void freeTileArray(struct tile* tileArray, int rowLength);
-void freeBoxArray(struct box*** boxArray, int boxLength);
-void freeRowArray(struct row** rowArray, int rowLength);
+void freeTileArray(struct tile* tileArray);
+void freeBoxArray(struct box* boxArray);
+void freeRowArray(struct row* rowArray);
 void freeBoard(struct board* board);
 
 void updateRow(struct board* board, struct row* rowArray, int numberAddedToRow);
